@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#112842">
+<title>Pulley Lab | ห้องทดลองเรื่องรอก</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+    color: #132a44;
+    background: #eef3f8;
+    --muted: #50647b;
+    --blue: #135ca8;
+    --line: #d8e2ee;
+    --gold: #ffc65a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  button, select, input { font: inherit; }
+  button, select, input[type="range"], input[type="checkbox"] { cursor: pointer; }
+  :focus-visible { outline: 3px solid #1b7cdb; outline-offset: 3px; }
+  h1, h2, p { margin: 0; }
+  .shell { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
+  header { color: #fff; background: #112842; padding: 24px 0 52px; }
+  .identity { color: #ffd378; font-size: .79rem; font-weight: 700; letter-spacing: .10em; }
+  header h1 { font-size: clamp(1.75rem, 4vw, 2.75rem); margin: 4px 0 3px; line-height: 1.35; }
+  header h1 span { white-space: nowrap; }
+  header p { color: #d4e0ee; font-size: .96rem; }
+  main { margin-top: -28px; padding-bottom: 32px; }
+  .lab { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 16px; align-items: start; }
+  .panel { background: white; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 5px 18px #132a4409; }
+  h2 { font-size: 1.08rem; }
+  .stage { padding: 14px; }
+  .stage-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; padding: 2px 4px 10px; }
+  .stage-top p { color: var(--muted); font-size: .84rem; margin-top: 2px; }
+  .status { background: #e9f0f8; color: #294f74; font-size: .77rem; font-weight: 700; padding: 4px 9px; border-radius: 6px; }
+  .status.reached { color: #176451; background: #dff6ec; }
+  .scene { background: #f3f7fc; border: 1px solid var(--line); border-radius: 11px; overflow: hidden; }
+  svg { display: block; width: 100%; height: auto; max-height: 470px; user-select: none; }
+  #scene { touch-action: none; }
+  #grip { cursor: grab; }
+  #scene.dragging #grip { cursor: grabbing; }
+  .transport { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 11px 4px 2px; }
+  .transport label, .setting label { font-weight: 700; font-size: .86rem; }
+  .transport input { grid-row: 2; }
+  .transport button { grid-row: 1 / 3; grid-column: 2; }
+  button { background: #fff; border: 1px solid #bdcddd; border-radius: 8px; color: #214b75; padding: 8px 12px; font-size: .84rem; font-weight: 700; }
+  button:hover { background: #edf5ff; }
+  input[type="range"] { width: 100%; margin: 0; height: 27px; accent-color: #176ac1; }
+  .controls { padding: 15px; }
+  fieldset { border: 0; padding: 0; margin: 10px 0 15px; min-width: 0; }
+  legend { padding: 0; font-size: .84rem; font-weight: 700; margin-bottom: 6px; }
+  .types { display: grid; gap: 5px; }
+  .types label { position: relative; display: flex; align-items: center; min-height: 41px; gap: 8px; padding: 7px 9px; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; font-size: .86rem; }
+  .types label:has(:checked) { background: #edf5ff; border-color: #72a9db; color: #124c87; font-weight: 700; }
+  .types input { margin: 0; accent-color: var(--blue); }
+  .types span { margin-left: auto; color: var(--muted); font-size: .75rem; white-space: nowrap; }
+  .setting { margin: 10px 0; }
+  .setting-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  output { color: var(--blue); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .check { display: flex; align-items: center; gap: 7px; min-height: 36px; font-size: .85rem; cursor: pointer; }
+  .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
+  .model { font-size: .76rem; color: var(--muted); background: #f2f6fa; padding: 8px 9px; border-radius: 8px; margin-top: 5px; }
+  .readouts { margin-top: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .reading { padding: 10px 13px; }
+  .reading.primary { border-color: #e9c687; background: #fff8e8; }
+  .reading span, .reading small { display: block; color: var(--muted); font-size: .78rem; }
+  .reading strong { display: block; font-size: clamp(1.15rem, 3vw, 1.55rem); font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .study { margin-top: 16px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; }
+  .study > div { padding: 14px; }
+  .study p, td, th { font-size: .84rem; }
+  .study p { color: var(--muted); margin-top: 5px; }
+  .formula { color: #174f87; font-weight: 700; font-size: .91rem; padding: 7px 9px; background: #edf5fc; border-radius: 6px; margin-top: 7px; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 8px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--line); text-align: right; padding: 4px; }
+  th:first-child { text-align: left; }
+  @media (max-width: 820px) {
+    .shell { width: calc(100% - 28px); }
+    .lab { grid-template-columns: minmax(0, 1fr) 258px; gap: 10px; }
+    .stage, .controls { padding: 10px; }
+  }
+  @media (max-width: 650px) {
+    .shell { width: calc(100% - 20px); }
+    header { padding: 17px 0 44px; }
+    .lab, .study { grid-template-columns: minmax(0, 1fr); }
+    .stage { grid-row: 2; }
+    .types { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .types label { flex-wrap: wrap; gap: 1px 4px; font-size: .76rem; padding: 5px; }
+    .types span { margin-left: 0; flex-basis: 100%; padding-left: 17px; }
+    .settings { display: grid; grid-template-columns: 1fr 1fr; column-gap: 11px; }
+    .setting { margin: 3px 0; }
+    .setting label { font-size: .77rem; }
+    .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 360px) {
+    header h1 { font-size: 1.6rem; }
+    .settings { display: block; }
+    .types label { font-size: .72rem; }
+    .transport button { padding-inline: 8px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="shell">
+    <div class="identity">PULLEY LAB · ฟิสิกส์ ม.ปลาย</div>
+    <h1>ออกแรงน้อยลง <span>ต้องดึงไกลแค่ไหน?</span></h1>
+    <p>ลองยกของด้วยรอก 3 แบบ แล้วเทียบแรงที่ใช้ ระยะดึง และงานที่ทำ</p>
+  </div>
+</header>
+
+<main class="shell">
+  <div class="lab">
+    <section class="panel stage" aria-labelledby="sceneTitle">
+      <div class="stage-top">
+        <div>
+          <h2 id="sceneTitle">ชุดทดลองรอก</h2>
+          <p id="direction"></p>
+        </div>
+        <div id="status" class="status" role="status"></div>
+      </div>
+      <div class="scene">
+        <svg id="scene" viewBox="65 14 450 410" role="img" aria-label="แนวเชือก รอก ทิศแรงดึง และน้ำหนักวัตถุ">
+          <defs>
+            <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+              <path d="M22 0H0V22" fill="none" stroke="#dce7f1"/>
+            </pattern>
+            <pattern id="tread" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+              <path d="M0 0V10" stroke="#73879c" stroke-width="3"/>
+            </pattern>
+            <linearGradient id="steel" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#ebf2f8"/><stop offset=".46" stop-color="#9eb0c3"/><stop offset="1" stop-color="#455b74"/>
+            </linearGradient>
+            <linearGradient id="beam" x2="0" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#657d95"/><stop offset=".32" stop-color="#344d67"/><stop offset="1" stop-color="#193451"/>
+            </linearGradient>
+            <linearGradient id="loadFinish" x2="0" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#526b84"/><stop offset="1" stop-color="#213a55"/>
+            </linearGradient>
+            <linearGradient id="yellow" x2="0" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#ffe198"/><stop offset="1" stop-color="#efa92f"/>
+            </linearGradient>
+            <marker id="pullArrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+              <path d="M0 0L7 3.5L0 7Z" fill="#155da9"/>
+            </marker>
+            <marker id="weightArrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+              <path d="M0 0L7 3.5L0 7Z" fill="#9b4032"/>
+            </marker>
+          </defs>
+          <path d="M65 14H515V424H65Z" fill="url(#grid)"/>
+          <path d="M100 406H480V424H100Z" fill="#d5e0eb"/>
+          <path d="M100 406H480V420H100Z" fill="url(#tread)" opacity=".35"/>
+          <path d="M100 406H480" stroke="#667e98" stroke-width="2"/>
+          <rect x="126" y="30" width="308" height="21" rx="4" fill="url(#beam)" stroke="#263e58"/>
+          <path d="M133 35H427" stroke="#a7b9cb" opacity=".7"/>
+          <circle cx="137" cy="41" r="3" fill="#c4d1df"/>
+          <circle cx="423" cy="41" r="3" fill="#c4d1df"/>
+          <g id="rig"></g>
+          <g id="grip" aria-hidden="true">
+            <rect x="-30" y="-30" width="60" height="60" fill="transparent"/>
+            <circle cy="1" r="16" fill="#ffcc62" opacity=".27"/>
+            <path d="M0 -10V-4" stroke="#584622" stroke-width="4"/>
+            <rect x="-17" y="-5" width="34" height="14" rx="5" fill="url(#yellow)" stroke="#825415" stroke-width="1.5"/>
+            <path d="M-10 -1V5M-5 -1V5M0 -1V5M5 -1V5M10 -1V5" stroke="#a36717" stroke-width="1.4"/>
+          </g>
+        </svg>
+      </div>
+      <div class="transport">
+        <label for="pull">ระยะดึงเชือก <output id="pullLabel" for="pull">0.00 m</output></label>
+        <input id="pull" type="range" min="0" max="1.5" step=".01" value="0">
+        <button id="reset" type="button">↺ เริ่มใหม่</button>
+      </div>
+    </section>
+
+    <section class="panel controls" aria-labelledby="controlsTitle">
+      <h2 id="controlsTitle">ตั้งค่าการทดลอง</h2>
+      <fieldset>
+        <legend>ชนิดรอก</legend>
+        <div class="types">
+          <label><input type="radio" name="type" value="fixed" checked>เดี่ยวตายตัว <span>1 เส้น</span></label>
+          <label><input type="radio" name="type" value="movable">เดี่ยวเคลื่อนที่ <span>2 เส้น</span></label>
+          <label><input type="radio" name="type" value="compound">รอกพวง <span>4 เส้น</span></label>
+        </div>
+      </fieldset>
+
+      <div class="settings">
+        <div class="setting">
+          <div class="setting-row"><label for="weight">น้ำหนักวัตถุ W</label><output for="weight" id="weightLabel"></output></div>
+          <input id="weight" type="range" min="200" max="1000" step="50" value="600">
+        </div>
+        <div class="setting">
+          <div class="setting-row"><label for="target">ความสูงเป้าหมาย</label><output for="target" id="targetLabel"></output></div>
+          <input id="target" type="range" min=".2" max="1.5" step=".1" value=".5">
+        </div>
+      </div>
+      <label class="check"><input id="showForces" type="checkbox" checked>แสดงลูกศรแรงและเส้นพยุง</label>
+      <label class="check"><input id="losses" type="checkbox">จำลองการสูญเสียพลังงาน</label>
+      <div id="effSetting" class="setting" hidden>
+        <div class="setting-row"><label for="eff">ประสิทธิภาพ η</label><output for="eff" id="effLabel"></output></div>
+        <input id="eff" type="range" min="60" max="100" step="5" value="80">
+      </div>
+      <p class="model" id="model"></p>
+    </section>
+  </div>
+
+  <section class="readouts" aria-label="ผลการทดลอง">
+    <div class="panel reading primary"><span>แรงดึง F</span><strong id="force"></strong><small>ขณะยกด้วยความเร็วคงที่</small></div>
+    <div class="panel reading"><span>วัตถุสูงจากจุดเริ่ม h</span><strong id="height"></strong><small id="goal"></small></div>
+    <div class="panel reading"><span>ระยะดึงเชือกถึงเป้าหมาย</span><strong id="needed"></strong><small id="support"></small></div>
+    <div class="panel reading"><span>อัตราได้เปรียบเชิงกล</span><strong id="advantage"></strong><small>น้ำหนักวัตถุ ÷ แรงดึง</small></div>
+  </section>
+
+  <section class="study" aria-label="วิเคราะห์ผล">
+    <div class="panel">
+      <h2 id="typeTitle"></h2>
+      <p id="insight"></p>
+      <div class="formula" id="formula"></div>
+      <p>เลขบนเชือกนับช่วงที่พยุงวัตถุหรือชุดรอกที่ยกขึ้น โดยใช้ <b>n</b> แทนจำนวนช่วงนั้น</p>
+      <p>ลองทายก่อนเปลี่ยนชนิดรอก ถ้าน้ำหนักและความสูงเป้าหมายเท่าเดิม รอกพวงจะใช้แรงและระยะดึงเท่าไรเมื่อเทียบกับรอกเดี่ยวตายตัว?</p>
+    </div>
+    <div class="panel">
+      <h2>งานและพลังงานจากการยก</h2>
+      <table aria-label="งานและพลังงานจากการยกถึงระดับปัจจุบัน">
+        <tbody>
+          <tr><th scope="row">งานที่ออกแรงทำ F × s</th><td id="workIn"></td></tr>
+          <tr><th scope="row">พลังงานศักย์โน้มถ่วงที่เพิ่ม W × h</th><td id="workOut"></td></tr>
+          <tr><th scope="row">พลังงานที่สูญเสีย</th><td id="workLoss"></td></tr>
+        </tbody>
+      </table>
+      <p id="energyNote"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const scene = byId("scene");
+const grip = byId("grip");
+const pull = byId("pull");
+const scale = 34;
+const groove = 22;
+const loadStart = 346;
+
+const configurations = {
+  fixed: {
+    title: "รอกเดี่ยวตายตัว",
+    n: 1, direction: 1, gripStart: 150, gripX: 292, loadX: 248,
+    insight: "แกนรอกยึดกับคาน พอดึงเชือกลง วัตถุจะขึ้นเท่ากับระยะที่ดึง รอกแบบนี้จึงช่วยเปลี่ยนทิศของแรง"
+  },
+  movable: {
+    title: "รอกเดี่ยวเคลื่อนที่",
+    n: 2, direction: -1, gripStart: 196, gripX: 266, loadX: 244,
+    insight: "แกนรอกเคลื่อนขึ้นพร้อมวัตถุ เชือกสองช่วงสั้นลงพร้อมกัน ถ้ายกวัตถุขึ้น 1 เมตร ต้องดึงปลายเชือกขึ้น 2 เมตร"
+  },
+  compound: {
+    title: "รอกพวง",
+    n: 4, direction: 1, gripStart: 145, gripX: 356, loadX: 246,
+    insight: "รอกบนยึดกับคาน ส่วนรอกล่างสองล้ออยู่บนแกนยึดชุดเดียวกัน เชือกสี่ช่วงสั้นลงพร้อมกัน ถ้ายกวัตถุขึ้น 1 เมตร ต้องดึงเชือกลง 4 เมตร"
+  }
+};
+
+const format = (value, digits = 2) => value.toLocaleString("en-US", {
+  minimumFractionDigits: digits, maximumFractionDigits: digits
+});
+const measurement = (value, unit, digits) => `${format(value, digits)} ${unit}`;
+let kind = "fixed";
+let distance = 0;
+let drag = null;
+
+function clamp(value, maximum) {
+  return Math.min(maximum, Math.max(0, value));
+}
+
+function rod(x, y, endY) {
+  return `<path d="M${x} ${y}V${endY}" stroke="#334c65" stroke-width="10" stroke-linecap="round"/>
+    <path d="M${x - 2} ${y}V${endY}" stroke="#9aafc3" stroke-width="2.5"/>`;
+}
+
+function wheel(x, y, travel) {
+  const angle = travel / groove * 180 / Math.PI;
+  return `<g transform="translate(${x} ${y})">
+    <circle r="25" fill="url(#steel)" stroke="#304962" stroke-width="1.5"/>
+    <circle r="22" fill="#344c65" stroke="#1b314a" stroke-width="2.7"/>
+    <circle r="17.5" fill="url(#steel)" stroke="#7f96ad"/>
+    <g transform="rotate(${angle})">
+      <path d="M0 -11A11 11 0 1 1 0 11A11 11 0 1 1 0 -11Z" fill="none" stroke="#728ba3"/>
+      <path d="M0 -16V16M-16 0H16" stroke="#435d77" stroke-width="2"/>
+      <circle cy="-12" r="3" fill="#253f5a" stroke="#b0c1d2"/>
+    </g>
+    <circle r="6.5" fill="#d6e3ee" stroke="#344d67" stroke-width="2"/>
+    <circle r="2.5" fill="#4c6580"/>
+  </g>`;
+}
+
+function arc(x, y, over) {
+  return `A${groove} ${groove} 0 0 ${over ? 1 : 0} ${x} ${y}`;
+}
+
+function draw(config, weight, target, height) {
+  const lift = height * scale;
+  const handY = config.gripStart + config.direction * distance * scale;
+  const loadY = loadStart - lift;
+  const targetY = loadStart - target * scale;
+  const movingY = 285 - lift;
+  const topY = 109;
+  const { loadX, gripX } = config;
+
+  let hardware, rope, supports;
+  if (kind === "fixed") {
+    hardware = rod(270, 51, topY) + wheel(270, topY, lift);
+    rope = `M248 ${loadY}V${topY}${arc(292, topY, true)}V${handY - 6}`;
+    supports = [[248, (loadY + topY) / 2]];
+  } else if (kind === "movable") {
+    hardware = rod(222, 51, 62) + rod(244, movingY, loadY) + wheel(244, movingY, -lift);
+    rope = `M222 62V${movingY}${arc(266, movingY, false)}V${handY + 6}`;
+    const markerY = (movingY + handY) / 2;
+    supports = [[222, markerY], [266, markerY]];
+  } else {
+    hardware = rod(180, 51, 62) + rod(246, 51, topY) + rod(334, 51, topY)
+      + `<rect x="198" y="${movingY - 6}" width="96" height="12" rx="5" fill="url(#beam)" stroke="#344d67"/>`
+      + rod(246, movingY, loadY)
+      + wheel(202, movingY, -lift) + wheel(246, topY, 2 * lift)
+      + wheel(290, movingY, -3 * lift) + wheel(334, topY, 4 * lift);
+    rope = `M180 62V${movingY}${arc(224, movingY, false)}
+      V${topY}${arc(268, topY, true)}
+      V${movingY}${arc(312, movingY, false)}
+      V${topY}${arc(356, topY, true)}V${handY - 6}`;
+    supports = [180, 224, 268, 312].map(x => [x, (topY + movingY) / 2]);
+  }
+
+  const markers = supports.map(([x, y], index) => `<circle cx="${x}" cy="${y}" r="10" fill="#fff6db" stroke="#967328"/>
+    <text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#684504">${index + 1}</text>`).join("");
+  const forceX = gripX + 29;
+  const forceEnd = handY + config.direction * 30;
+  const weightX = loadX - 51;
+  const vectors = byId("showForces").checked ? `${markers}
+    <path d="M${forceX} ${handY}V${forceEnd}" stroke="#155da9" stroke-width="2.4" marker-end="url(#pullArrow)"/>
+    <text x="${forceX + 9}" y="${(handY + forceEnd) / 2 + 5}" font-size="13" font-weight="700" fill="#155da9">F</text>
+    <path d="M${weightX} ${loadY + 19}v32" stroke="#9b4032" stroke-width="2.4" marker-end="url(#weightArrow)"/>
+    <text x="${weightX - 8}" y="${loadY + 36}" text-anchor="end" font-size="13" font-weight="700" fill="#9b4032">W</text>` : "";
+
+  byId("rig").innerHTML = `<g aria-hidden="true">
+    <path d="M394 ${loadStart}H479M470 ${loadStart}V${targetY}" fill="none" stroke="#a4b2c0"/>
+    <path d="M395 ${targetY}H479" stroke="#976415" stroke-width="1.7" stroke-dasharray="5 4"/>
+    <text x="477" y="${targetY - 6}" text-anchor="end" font-size="12" font-weight="700" fill="#805211">เป้า ${format(target)} m</text>
+    ${hardware}
+    <path d="${rope}" fill="none" stroke="#634723" stroke-width="5" stroke-linecap="round"/>
+    <path d="${rope}" fill="none" stroke="#d7ad69" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="${rope}" fill="none" stroke="#f4daa5" stroke-width="1" stroke-dasharray="2 4"/>
+    <g transform="translate(${loadX} ${loadY})">
+      <circle r="6" fill="none" stroke="#344e68" stroke-width="3"/>
+      <path d="M0 5V12" stroke="#344e68" stroke-width="5"/>
+      <path d="M-35 22L-29 14H29L35 22V56L31 60H-31L-35 56Z" fill="url(#loadFinish)" stroke="#19304a" stroke-width="2"/>
+      <path d="M-29 23H29" stroke="#8da3ba"/>
+      <circle cx="-27" cy="51" r="2.1" fill="#8297ac"/>
+      <circle cx="27" cy="51" r="2.1" fill="#8297ac"/>
+      <text y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${measurement(weight, "N", 0)}</text>
+    </g>
+    ${vectors}
+  </g>`;
+  grip.setAttribute("transform", `translate(${gripX} ${handY}) rotate(${config.direction < 0 ? 180 : 0})`);
+}
+
+function render() {
+  const config = configurations[kind];
+  const weight = Number(byId("weight").value);
+  const target = Number(byId("target").value);
+  const losses = byId("losses").checked;
+  const efficiency = losses ? Number(byId("eff").value) / 100 : 1;
+  const maxDistance = 1.5 * config.n;
+  const needed = target * config.n;
+  const height = distance / config.n;
+  const force = weight / (config.n * efficiency);
+  const workIn = force * distance;
+  const workOut = weight * height;
+  const reached = distance >= needed - 1e-9;
+  const direction = config.direction > 0 ? "ลง" : "ขึ้น";
+
+  pull.max = maxDistance;
+  pull.value = distance;
+  pull.setAttribute("aria-valuetext", measurement(distance, "เมตร"));
+  byId("weightLabel").textContent = measurement(weight, "N", 0);
+  byId("targetLabel").textContent = measurement(target, "m");
+  byId("pullLabel").textContent = measurement(distance, "m");
+  byId("effSetting").hidden = !losses;
+  byId("effLabel").textContent = `${format(efficiency * 100, 0)}%`;
+  byId("force").textContent = measurement(force, "N", Number.isInteger(force) ? 0 : 1);
+  byId("height").textContent = measurement(height, "m");
+  byId("goal").textContent = `เป้าหมาย ${measurement(target, "m")}`;
+  byId("needed").textContent = measurement(needed, "m");
+  byId("support").textContent = `เชือกพยุง ${config.n} ช่วง · ดึง${direction}`;
+  byId("advantage").textContent = `${format(config.n * efficiency)} เท่า`;
+  byId("direction").textContent = `จับด้ามสีเหลืองแล้วลาก${direction} หรือเลื่อนแถบระยะดึงเชือก`;
+  byId("typeTitle").textContent = config.title;
+  byId("insight").textContent = config.insight;
+  byId("workIn").textContent = measurement(workIn, "J", 1);
+  byId("workOut").textContent = measurement(workOut, "J", 1);
+  byId("workLoss").textContent = measurement(Math.max(0, workIn - workOut), "J", 1);
+  byId("formula").textContent = losses ? "F = W ÷ (n × η) · s = n × h" : "F = W ÷ n · s = n × h";
+  byId("model").textContent = losses
+    ? "ใช้ประสิทธิภาพรวมคงที่ในช่วงยก เชือกไม่ยืด ละเลยมวลเชือกและล้อรอก"
+    : "รอกอุดมคติ เชือกไม่ยืด ละเลยมวลเชือกและล้อรอก รวมถึงแรงเสียดทาน";
+  byId("energyNote").textContent = losses
+    ? "งานที่ออกแรงทำส่วนหนึ่งสูญเสียไป เช่น จากแรงเสียดทานในชุดรอก"
+    : "ในระบบอุดมคติ งานที่ออกแรงทำเท่ากับพลังงานศักย์ที่เพิ่มขึ้น ผ่อนแรงได้ด้วยการดึงไกลขึ้น";
+
+  const status = distance === 0 ? "พร้อมยก" : reached ? "ถึงเป้าหมายแล้ว" : drag ? "กำลังยกหรือปรับระดับ" : "จำลองการค้างเชือก";
+  if (byId("status").textContent !== status) byId("status").textContent = status;
+  byId("status").classList.toggle("reached", reached);
+  draw(config, weight, target, height);
+}
+
+function sceneY(event) {
+  return new DOMPoint(event.clientX, event.clientY).matrixTransform(scene.getScreenCTM().inverse()).y;
+}
+
+function finishDrag() {
+  if (!drag) return;
+  const pointer = drag.id;
+  drag = null;
+  scene.classList.remove("dragging");
+  if (grip.hasPointerCapture(pointer)) grip.releasePointerCapture(pointer);
+  render();
+}
+
+grip.addEventListener("pointerdown", event => {
+  if (drag || event.button !== 0) return;
+  drag = { id: event.pointerId, y: sceneY(event), start: distance };
+  grip.setPointerCapture(event.pointerId);
+  scene.classList.add("dragging");
+  render();
+});
+
+grip.addEventListener("pointermove", event => {
+  if (drag?.id !== event.pointerId) return;
+  const config = configurations[kind];
+  const movement = (sceneY(event) - drag.y) * config.direction / scale;
+  distance = clamp(Math.round((drag.start + movement) * 100) / 100, 1.5 * config.n);
+  render();
+});
+
+for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  grip.addEventListener(eventName, event => {
+    if (drag?.id === event.pointerId) finishDrag();
+  });
+}
+
+function reset() {
+  finishDrag();
+  distance = 0;
+  render();
+}
+
+document.querySelectorAll('input[name="type"]').forEach(input => {
+  input.addEventListener("change", () => {
+    kind = input.value;
+    reset();
+  });
+});
+
+for (const id of ["weight", "target", "eff", "showForces", "losses"]) {
+  byId(id).addEventListener("input", render);
+}
+
+pull.addEventListener("input", () => {
+  distance = Number(pull.value);
+  render();
+});
+
+byId("reset").addEventListener("click", reset);
+render();
+</script>
+</body>
+</html>
